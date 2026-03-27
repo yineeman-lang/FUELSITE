@@ -6,17 +6,49 @@
   <title>מד דלק</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!--
+  ════════════════════════════════════════════════════════
+  🔧 הגדרת Firebase — קרא לפני שאתה פותח בדפדפן!
+  ════════════════════════════════════════════════════════
+
+  שלב 1 — צור פרויקט Firebase:
+    1. כנס ל: https://console.firebase.google.com
+    2. לחץ "Add project" → תן שם → המשך
+
+  שלב 2 — הפעל Anonymous Authentication:
+    1. בתפריט השמאלי: Build → Authentication
+    2. לחץ "Get started"
+    3. לשונית "Sign-in method" → "Anonymous" → Enable → Save
+
+  שלב 3 — צור Firestore Database:
+    1. Build → Firestore Database → "Create database"
+    2. בחר "Start in test mode" (בהמשך אפשר להחמיר חוקי אבטחה)
+    3. בחר region (europe-west3 מומלץ לישראל)
+
+  שלב 4 — קבל את ה-config:
+    1. Project Settings (גלגל שיניים) → "Your apps" → לחץ </> (Web)
+    2. תן שם לאפליקציה → Register app
+    3. תראה firebaseConfig — העתק אותו ל-FIREBASE_CONFIG למטה
+
+  שלב 5 — הכנס config לקוד:
+    החלף את כל הערכים ב-FIREBASE_CONFIG למטה
+
+  ════════════════════════════════════════════════════════
+  -->
+
   <style>
     :root {
       --bg:         #f0f4f8;
       --white:      #ffffff;
       --blue:       #2563eb;
       --blue-light: #eff6ff;
-      --blue-mid:   #bfdbfe;
       --green:      #10b981;
       --green-light:#ecfdf5;
       --amber:      #f59e0b;
       --amber-light:#fffbeb;
+      --orange:     #f97316;
+      --orange-light:#fff7ed;
       --red:        #ef4444;
       --red-light:  #fef2f2;
       --text:       #1e293b;
@@ -69,6 +101,9 @@
       z-index: 1;
       max-width: 520px;
       margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
     }
     .header-label {
       font-size: 12px;
@@ -82,15 +117,37 @@
       font-size: clamp(22px, 5vw, 30px);
       font-weight: 800;
       line-height: 1.2;
-      margin-bottom: 4px;
     }
     .header h1 .car-name {
       display: block;
-      font-size: clamp(15px, 3.5vw, 18px);
+      font-size: clamp(14px, 3.5vw, 17px);
       font-weight: 500;
       opacity: 0.85;
       margin-top: 6px;
     }
+
+    /* ── status pill (firebase) ── */
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 20px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #fbbf24;
+      flex-shrink: 0;
+    }
+    .status-dot.connected { background: #34d399; }
+    .status-dot.error     { background: #f87171; }
 
     /* ── content ── */
     .content {
@@ -99,6 +156,49 @@
       padding: 0 16px 80px;
       position: relative;
       z-index: 2;
+    }
+
+    /* ── spinner overlay ── */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(240,244,248,0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 999;
+      backdrop-filter: blur(4px);
+    }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-overlay p { font-size: 14px; color: var(--text-mid); font-weight: 500; }
+
+    /* ── firebase config banner ── */
+    .config-banner {
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: #92400e;
+      line-height: 1.6;
+    }
+    .config-banner strong { display: block; font-size: 14px; margin-bottom: 6px; }
+    .config-banner code {
+      background: rgba(0,0,0,0.07);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 12px;
+      font-family: monospace;
     }
 
     /* ── card ── */
@@ -124,15 +224,24 @@
       font-size: 18px;
       flex-shrink: 0;
     }
-    .icon-blue  { background: var(--blue-light); }
-    .icon-green { background: var(--green-light); }
-    .icon-amber { background: var(--amber-light); }
+    .icon-blue   { background: var(--blue-light); }
+    .icon-green  { background: var(--green-light); }
+    .icon-amber  { background: var(--amber-light); }
+    .icon-orange { background: var(--orange-light); }
     .card-title {
       font-size: 15px;
       font-weight: 700;
       color: var(--text);
+      flex: 1;
     }
     .card-body { padding: 16px 20px 20px; }
+
+    /* ── form card in edit mode ── */
+    .card.edit-mode {
+      border: 2px solid var(--orange);
+      box-shadow: 0 4px 20px rgba(249,115,22,0.2);
+    }
+    .card.edit-mode .card-icon { background: var(--orange-light); }
 
     /* ── stats scroll ── */
     .stats-scroll {
@@ -171,11 +280,7 @@
     .stat-chip-unit { font-size: 11px; color: var(--text-muted); }
 
     /* ── name edit ── */
-    .name-edit-row {
-      display: flex;
-      gap: 10px;
-      align-items: flex-end;
-    }
+    .name-edit-row { display: flex; gap: 10px; align-items: flex-end; }
     .name-edit-row .field { flex: 1; }
 
     /* ── form fields ── */
@@ -210,14 +315,12 @@
       box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
       background: var(--white);
     }
-    input[type="date"]::-webkit-calendar-picker-indicator {
-      opacity: 0.4; cursor: pointer;
+    .edit-mode input:focus {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(249,115,22,0.12);
     }
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
+    input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.4; cursor: pointer; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
     /* ── buttons ── */
     .btn {
@@ -236,6 +339,7 @@
       -webkit-tap-highlight-color: transparent;
     }
     .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
     .btn-primary {
       background: var(--blue);
@@ -247,7 +351,14 @@
       box-shadow: 0 4px 14px rgba(37,99,235,0.35);
       margin-top: 6px;
     }
-    .btn-primary:hover { background: #1d4ed8; }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+
+    /* כפתור שמירה במצב עריכה */
+    .btn-primary.is-edit {
+      background: var(--orange);
+      box-shadow: 0 4px 14px rgba(249,115,22,0.35);
+    }
+    .btn-primary.is-edit:hover:not(:disabled) { background: #ea6c0a; }
 
     .btn-sm {
       background: var(--blue);
@@ -258,12 +369,40 @@
     }
     .btn-sm:hover { background: #1d4ed8; }
 
+    .btn-cancel {
+      background: var(--bg);
+      color: var(--text-mid);
+      border: 1.5px solid var(--border);
+      width: 100%;
+      font-size: 15px;
+      padding: 13px;
+      border-radius: 12px;
+      margin-top: 8px;
+    }
+    .btn-cancel:hover { border-color: var(--text-muted); }
+
+    .btn-edit {
+      background: var(--blue-light);
+      color: var(--blue);
+      border: none;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      font-family: 'Heebo', sans-serif;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .btn-edit:active { transform: scale(0.96); }
+
     .btn-del {
       background: var(--red-light);
       color: var(--red);
       border: none;
-      padding: 7px 13px;
-      font-size: 13px;
+      padding: 7px 12px;
+      font-size: 12px;
       font-weight: 700;
       border-radius: 8px;
       font-family: 'Heebo', sans-serif;
@@ -299,11 +438,7 @@
       align-items: center;
       margin-bottom: 10px;
     }
-    .fi-date {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text);
-    }
+    .fi-date { font-size: 14px; font-weight: 700; color: var(--text); }
     .fi-num {
       font-size: 11px;
       color: var(--text-muted);
@@ -311,11 +446,7 @@
       border-radius: 6px;
       padding: 2px 8px;
     }
-    .fi-metrics {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
+    .fi-metrics { display: flex; gap: 8px; margin-bottom: 10px; }
     .fi-metric {
       background: var(--bg);
       border-radius: 8px;
@@ -329,12 +460,9 @@
       letter-spacing: 0.3px;
       margin-bottom: 2px;
     }
-    .fi-metric-value {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text);
-    }
-    .fi-cons {
+    .fi-metric-value { font-size: 13px; font-weight: 700; color: var(--text); }
+
+    .fi-bottom {
       display: flex;
       align-items: center;
       gap: 8px;
@@ -342,10 +470,10 @@
     .cons-badge {
       background: var(--blue-light);
       color: var(--blue);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       border-radius: 8px;
-      padding: 6px 12px;
+      padding: 6px 10px;
       flex: 1;
       text-align: center;
       line-height: 1.4;
@@ -356,13 +484,10 @@
       font-weight: 500;
       font-size: 11px;
     }
+    .fi-actions { display: flex; gap: 6px; }
 
     /* ── empty state ── */
-    .empty-state {
-      text-align: center;
-      padding: 32px 16px;
-      color: var(--text-muted);
-    }
+    .empty-state { text-align: center; padding: 32px 16px; color: var(--text-muted); }
     .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; }
     .empty-state p { font-size: 14px; line-height: 1.6; }
 
@@ -394,18 +519,37 @@
 </head>
 <body>
 
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <p>מתחבר לענן…</p>
+</div>
+
 <!-- Header -->
 <div class="header">
   <div class="header-inner">
-    <div class="header-label">⛽ מד דלק</div>
-    <h1>
-      מעקב צריכת דלק
-      <span class="car-name" id="carNameDisplay">הרכב שלי</span>
-    </h1>
+    <div>
+      <div class="header-label">⛽ מד דלק</div>
+      <h1>
+        מעקב צריכת דלק
+        <span class="car-name" id="carNameDisplay">הרכב שלי</span>
+      </h1>
+    </div>
+    <div class="status-pill" id="statusPill">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">מחבר…</span>
+    </div>
   </div>
 </div>
 
 <div class="content">
+
+  <!-- Config banner — מוצג רק אם Firebase לא מוגדר -->
+  <div class="config-banner" id="configBanner" style="display:none">
+    ⚠️ <strong>Firebase לא מוגדר!</strong>
+    החלף את הערכים ב-<code>FIREBASE_CONFIG</code> בקוד עם הנתונים מפרויקט Firebase שלך.
+    הנחיות מלאות נמצאות בהערות בתוך הקוד (<!-- ... -->).
+  </div>
 
   <!-- סיכום -->
   <div class="card">
@@ -447,11 +591,11 @@
     </div>
   </div>
 
-  <!-- תדלוק חדש -->
-  <div class="card">
+  <!-- טופס תדלוק (חדש / עריכה) -->
+  <div class="card" id="formCard">
     <div class="card-header">
-      <div class="card-icon icon-green">➕</div>
-      <div class="card-title">תדלוק חדש</div>
+      <div class="card-icon icon-green" id="formCardIcon">➕</div>
+      <div class="card-title" id="formCardTitle">תדלוק חדש</div>
     </div>
     <div class="card-body">
       <div class="field">
@@ -472,7 +616,12 @@
         <label for="fuelCost">סכום תשלום (₪)</label>
         <input type="number" id="fuelCost" placeholder="250.00" inputmode="decimal" step="0.01" />
       </div>
-      <button class="btn btn-primary" onclick="addFueling()">⛽&nbsp; שמור תדלוק</button>
+
+      <!-- כפתור שמירה — משתנה לפי מצב -->
+      <button class="btn btn-primary" id="submitBtn" onclick="submitFueling()">⛽  שמור תדלוק</button>
+      <!-- כפתור ביטול עריכה — נסתר במצב רגיל -->
+      <button class="btn btn-cancel" id="cancelEditBtn" onclick="cancelEdit()" style="display:none">✕  ביטול עריכה</button>
+
       <div class="msg msg-error" id="formError"></div>
     </div>
   </div>
@@ -517,28 +666,176 @@
 
 </div><!-- /content -->
 
-<script>
-  const KEY_CAR  = 'carName';
-  const KEY_DATA = 'fuelingData';
-  let carName  = '';
-  let fuelings = [];
+<!-- Firebase SDK (module) -->
+<script type="module">
+  import { initializeApp }                        from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+  import { getAuth, signInAnonymously, onAuthStateChanged }
+                                                  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+  import { getFirestore, collection, doc,
+           addDoc, setDoc, deleteDoc, getDocs,
+           query, where, orderBy, writeBatch }    from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-  function init() {
-    carName = localStorage.getItem(KEY_CAR) || 'הרכב שלי';
-    const saved = localStorage.getItem(KEY_CAR);
+  /* ════════════════════════════════════════════
+   * 🔧 הכנס כאן את ה-config מ-Firebase Console
+   * ════════════════════════════════════════════ */
+  const FIREBASE_CONFIG = {
+    apiKey:            "YOUR_API_KEY",
+    authDomain:        "YOUR_AUTH_DOMAIN",
+    projectId:         "YOUR_PROJECT_ID",
+    storageBucket:     "YOUR_STORAGE_BUCKET",
+    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+    appId:             "YOUR_APP_ID"
+  };
+  /* ════════════════════════════════════════════ */
+
+  /* ── בדיקה אם ה-config הוחלף ── */
+  const isConfigured = !Object.values(FIREBASE_CONFIG).some(v => v.startsWith('YOUR_'));
+
+  if (!isConfigured) {
+    document.getElementById('configBanner').style.display = 'block';
+    document.getElementById('loadingOverlay').style.display = 'none';
+    setStatus('error', 'לא מוגדר');
+    // fallback: נטען מ-localStorage
+    initLocalFallback();
+  } else {
+    /* ── אתחול Firebase ── */
+    const app  = initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db   = getFirestore(app);
+
+    let currentUserId = null;
+
+    /* ── התחברות אנונימית ── */
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUserId = user.uid;
+        setStatus('connected', 'מחובר');
+        await loadFromFirestore();
+        hideLoading();
+      } else {
+        try {
+          await signInAnonymously(auth);
+          // onAuthStateChanged יופעל שוב עם המשתמש
+        } catch (err) {
+          console.error('Auth error:', err);
+          setStatus('error', 'שגיאת חיבור');
+          hideLoading();
+        }
+      }
+    });
+
+    /* ── טעינת תדלוקים מ-Firestore ── */
+    async function loadFromFirestore() {
+      try {
+        const q = query(
+          collection(db, 'fuelings'),
+          where('userId', '==', currentUserId),
+          orderBy('odometer', 'asc')
+        );
+        const snapshot = await getDocs(q);
+        fuelings = snapshot.docs.map(d => ({ ...d.data(), firestoreId: d.id }));
+        carName  = localStorage.getItem('carName') || 'הרכב שלי';
+        const savedName = localStorage.getItem('carName');
+        if (savedName) document.getElementById('carNameInput').value = savedName;
+        updateCarNameUI();
+        renderAll();
+      } catch (err) {
+        console.error('Firestore load error:', err);
+      }
+    }
+
+    /* ── שמירת תדלוק חדש ב-Firestore ── */
+    async function saveToFirestore(entry) {
+      const docRef = await addDoc(collection(db, 'fuelings'), {
+        userId:   currentUserId,
+        id:       entry.id,
+        date:     entry.date,
+        liters:   entry.liters,
+        cost:     entry.cost,
+        odometer: entry.odometer
+      });
+      return docRef.id; // מחזיר את ה-document ID של Firestore
+    }
+
+    /* ── עדכון תדלוק קיים ב-Firestore ── */
+    async function updateInFirestore(entry) {
+      await setDoc(doc(db, 'fuelings', entry.firestoreId), {
+        userId:   currentUserId,
+        id:       entry.id,
+        date:     entry.date,
+        liters:   entry.liters,
+        cost:     entry.cost,
+        odometer: entry.odometer
+      });
+    }
+
+    /* ── מחיקת תדלוק מ-Firestore ── */
+    async function deleteFromFirestore(firestoreId) {
+      await deleteDoc(doc(db, 'fuelings', firestoreId));
+    }
+
+    /* ── מחיקת כל התדלוקים של המשתמש ── */
+    async function deleteAllFromFirestore() {
+      const q = query(collection(db, 'fuelings'), where('userId', '==', currentUserId));
+      const snapshot = await getDocs(q);
+      const batch = writeBatch(db);
+      snapshot.docs.forEach(d => batch.delete(d.ref));
+      await batch.commit();
+    }
+
+    /* ════════════════════════════════
+     * חושף פונקציות לscope הגלובלי
+     * כדי שה-onclick ב-HTML יעבוד
+     * ════════════════════════════════ */
+    window._fbSave   = saveToFirestore;
+    window._fbUpdate = updateInFirestore;
+    window._fbDelete = deleteFromFirestore;
+    window._fbDeleteAll = deleteAllFromFirestore;
+    window._useFirebase = true;
+  }
+
+  /* ── Fallback מקומי (localStorage) אם אין config ── */
+  function initLocalFallback() {
+    window._useFirebase = false;
+    carName  = localStorage.getItem('carName') || 'הרכב שלי';
+    const saved = localStorage.getItem('carName');
     if (saved) document.getElementById('carNameInput').value = saved;
     updateCarNameUI();
-
     try {
-      const raw = localStorage.getItem(KEY_DATA);
+      const raw = localStorage.getItem('fuelingData');
       fuelings = raw ? JSON.parse(raw) : [];
     } catch(e) { fuelings = []; }
+    setTodayDate();
+    renderAll();
+    hideLoading();
+  }
+</script>
 
+<script>
+  /* ══════════════════════════════════════
+   * STATE & HELPERS (non-module scope)
+   * ══════════════════════════════════════ */
+  let carName    = '';
+  let fuelings   = [];        // מערך תדלוקים בזיכרון
+  let editingId  = null;      // id של התדלוק בעריכה (null = מצב הוספה)
+
+  /* ── UI helpers ── */
+  function hideLoading() {
+    document.getElementById('loadingOverlay').style.display = 'none';
+    setTodayDate();
+  }
+
+  function setTodayDate() {
     const today = new Date();
     document.getElementById('fuelDate').value =
       `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  }
 
-    renderAll();
+  function setStatus(type, text) {
+    const dot  = document.getElementById('statusDot');
+    const span = document.getElementById('statusText');
+    dot.className  = 'status-dot' + (type === 'connected' ? ' connected' : type === 'error' ? ' error' : '');
+    span.textContent = text;
   }
 
   function updateCarNameUI() {
@@ -547,34 +844,83 @@
     document.getElementById('summaryCarName').textContent = name;
   }
 
+  /* ── שמירת שם רכב (localStorage בלבד — פשוט ואישי) ── */
   function saveCarName() {
     const val = document.getElementById('carNameInput').value.trim();
     carName = val || 'הרכב שלי';
-    localStorage.setItem(KEY_CAR, carName);
+    localStorage.setItem('carName', carName);
     updateCarNameUI();
     const msg = document.getElementById('nameSuccessMsg');
     msg.textContent = `✓ נשמר: "${carName}"`;
     setTimeout(() => { msg.textContent = ''; }, 3000);
   }
 
-  function saveFuelings() {
-    localStorage.setItem(KEY_DATA, JSON.stringify(fuelings));
+  /* ══════════════════════════════════════
+   * EDIT MODE
+   * ══════════════════════════════════════ */
+
+  /* כניסה למצב עריכה — ממלא את הטופס עם נתוני תדלוק קיים */
+  function startEdit(id) {
+    const entry = fuelings.find(f => f.id === id);
+    if (!entry) return;
+
+    editingId = id;
+
+    // מילוי שדות
+    document.getElementById('fuelDate').value    = entry.date;
+    document.getElementById('fuelOdo').value     = entry.odometer;
+    document.getElementById('fuelLiters').value  = entry.liters;
+    document.getElementById('fuelCost').value    = entry.cost;
+
+    // שינוי ויזואלי של הכרטיס והכפתורים
+    document.getElementById('formCard').classList.add('edit-mode');
+    document.getElementById('formCardIcon').textContent   = '✏️';
+    document.getElementById('formCardTitle').textContent  = 'עריכת תדלוק';
+    const btn = document.getElementById('submitBtn');
+    btn.textContent = '✓  עדכן תדלוק';
+    btn.classList.add('is-edit');
+    document.getElementById('cancelEditBtn').style.display = 'block';
+    document.getElementById('formError').textContent = '';
+
+    // גלילה לטופס
+    document.getElementById('formCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  function addFueling() {
+  /* ביטול עריכה — חזרה למצב רגיל */
+  function cancelEdit() {
+    editingId = null;
+    clearForm();
+    document.getElementById('formCard').classList.remove('edit-mode');
+    document.getElementById('formCardIcon').textContent  = '➕';
+    document.getElementById('formCardTitle').textContent = 'תדלוק חדש';
+    const btn = document.getElementById('submitBtn');
+    btn.innerHTML = '⛽&nbsp; שמור תדלוק';
+    btn.classList.remove('is-edit');
+    document.getElementById('cancelEditBtn').style.display = 'none';
+    setTodayDate();
+  }
+
+  /* ══════════════════════════════════════
+   * SUBMIT — הוספה או עדכון
+   * ══════════════════════════════════════ */
+  async function submitFueling() {
+    if (editingId !== null) {
+      await updateFueling();
+    } else {
+      await addFueling();
+    }
+  }
+
+  /* ── הוספת תדלוק חדש ── */
+  async function addFueling() {
     const errorEl = document.getElementById('formError');
     errorEl.textContent = '';
+    const btn = document.getElementById('submitBtn');
 
-    const date   = document.getElementById('fuelDate').value;
-    const liters = parseFloat(document.getElementById('fuelLiters').value);
-    const cost   = parseFloat(document.getElementById('fuelCost').value);
-    const odo    = parseFloat(document.getElementById('fuelOdo').value);
+    const { date, liters, cost, odo, valid } = getFormValues(errorEl);
+    if (!valid) return;
 
-    if (!date)                    { errorEl.textContent = '⚠ נא להזין תאריך'; return; }
-    if (!liters || liters <= 0)   { errorEl.textContent = '⚠ נא להזין כמות דלק תקינה'; return; }
-    if (isNaN(cost) || cost < 0)  { errorEl.textContent = '⚠ נא להזין סכום תשלום תקין'; return; }
-    if (!odo || odo <= 0)         { errorEl.textContent = '⚠ נא להזין קילומטראז׳ תקין'; return; }
-
+    // בדיקה שהקילומטראז' גבוה מהתדלוק האחרון
     if (fuelings.length > 0) {
       const lastOdo = fuelings[fuelings.length - 1].odometer;
       if (odo <= lastOdo) {
@@ -583,27 +929,158 @@
       }
     }
 
-    fuelings.push({ id: Date.now(), date, liters, cost, odometer: odo });
-    fuelings.sort((a, b) => a.odometer - b.odometer);
-    saveFuelings();
-    clearForm();
-    renderAll();
-    document.querySelector('.card:last-of-type').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+    btn.disabled = true;
+    btn.innerHTML = '⏳  שומר…';
 
-  function deleteFueling(id) {
-    if (!confirm('למחוק את התדלוק הזה?')) return;
-    fuelings = fuelings.filter(f => f.id !== id);
-    saveFuelings();
-    renderAll();
-  }
+    const newEntry = { id: Date.now(), date, liters, cost, odometer: odo };
 
-  function confirmClearAll() {
-    if (confirm('⚠ למחוק את כל נתוני התדלוקים? לא ניתן לשחזר.')) {
-      fuelings = [];
-      saveFuelings();
+    try {
+      if (window._useFirebase) {
+        const firestoreId = await window._fbSave(newEntry);
+        newEntry.firestoreId = firestoreId; // שומר את ה-ID של Firestore
+      } else {
+        // fallback — localStorage
+        fuelings.push(newEntry);
+        fuelings.sort((a, b) => a.odometer - b.odometer);
+        localStorage.setItem('fuelingData', JSON.stringify(fuelings));
+        clearForm();
+        renderAll();
+        btn.disabled = false;
+        btn.innerHTML = '⛽&nbsp; שמור תדלוק';
+        return;
+      }
+
+      fuelings.push(newEntry);
+      fuelings.sort((a, b) => a.odometer - b.odometer);
+      clearForm();
       renderAll();
+    } catch(err) {
+      console.error('Save error:', err);
+      errorEl.textContent = '⚠ שגיאה בשמירה לענן. נסה שוב.';
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '⛽&nbsp; שמור תדלוק';
     }
+  }
+
+  /* ── עדכון תדלוק קיים ── */
+  async function updateFueling() {
+    const errorEl = document.getElementById('formError');
+    errorEl.textContent = '';
+    const btn = document.getElementById('submitBtn');
+
+    const { date, liters, cost, odo, valid } = getFormValues(errorEl);
+    if (!valid) return;
+
+    // בדיקת קילומטראז': לא יכול להתנגש עם תדלוקים אחרים (מלבד עצמו)
+    const others = fuelings.filter(f => f.id !== editingId);
+    const origIdx = fuelings.findIndex(f => f.id === editingId);
+    // שכן לפני
+    const prevEntry = others.filter(f => f.odometer < odo).sort((a,b) => b.odometer - a.odometer)[0];
+    // שכן אחרי
+    const nextEntry = others.filter(f => f.odometer > odo).sort((a,b) => a.odometer - b.odometer)[0];
+    if (nextEntry && odo >= nextEntry.odometer) {
+      errorEl.textContent = `⚠ הקילומטראז׳ חייב להיות פחות מהתדלוק הבא (${nextEntry.odometer.toLocaleString('he-IL')})`;
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '⏳  מעדכן…';
+
+    // עדכון בזיכרון
+    const idx = fuelings.findIndex(f => f.id === editingId);
+    const updated = { ...fuelings[idx], date, liters, cost, odometer: odo };
+
+    try {
+      if (window._useFirebase) {
+        await window._fbUpdate(updated);
+      } else {
+        // fallback localStorage
+        fuelings[idx] = updated;
+        fuelings.sort((a, b) => a.odometer - b.odometer);
+        localStorage.setItem('fuelingData', JSON.stringify(fuelings));
+        cancelEdit();
+        renderAll();
+        btn.disabled = false;
+        return;
+      }
+
+      fuelings[idx] = updated;
+      fuelings.sort((a, b) => a.odometer - b.odometer);
+      cancelEdit();
+      renderAll();
+    } catch(err) {
+      console.error('Update error:', err);
+      errorEl.textContent = '⚠ שגיאה בעדכון. נסה שוב.';
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '✓  עדכן תדלוק';
+    }
+  }
+
+  /* ── מחיקת תדלוק ── */
+  async function deleteFueling(id) {
+    if (!confirm('למחוק את התדלוק הזה?')) return;
+
+    const entry = fuelings.find(f => f.id === id);
+    if (!entry) return;
+
+    // אם היינו בעריכה של זה, מבטלים
+    if (editingId === id) cancelEdit();
+
+    try {
+      if (window._useFirebase && entry.firestoreId) {
+        await window._fbDelete(entry.firestoreId);
+      } else {
+        // fallback localStorage
+        fuelings = fuelings.filter(f => f.id !== id);
+        localStorage.setItem('fuelingData', JSON.stringify(fuelings));
+        renderAll();
+        return;
+      }
+      fuelings = fuelings.filter(f => f.id !== id);
+      renderAll();
+    } catch(err) {
+      console.error('Delete error:', err);
+      alert('⚠ שגיאה במחיקה. נסה שוב.');
+    }
+  }
+
+  /* ── מחיקת הכל ── */
+  async function confirmClearAll() {
+    if (!confirm('⚠ למחוק את כל נתוני התדלוקים? לא ניתן לשחזר.')) return;
+    cancelEdit();
+    try {
+      if (window._useFirebase) {
+        await window._fbDeleteAll();
+      } else {
+        localStorage.removeItem('fuelingData');
+      }
+      fuelings = [];
+      renderAll();
+    } catch(err) {
+      console.error('Delete all error:', err);
+      alert('⚠ שגיאה. נסה שוב.');
+    }
+  }
+
+  /* ══════════════════════════════════════
+   * HELPERS
+   * ══════════════════════════════════════ */
+
+  /* קריאת ערכי הטופס + ולידציה */
+  function getFormValues(errorEl) {
+    const date   = document.getElementById('fuelDate').value;
+    const liters = parseFloat(document.getElementById('fuelLiters').value);
+    const cost   = parseFloat(document.getElementById('fuelCost').value);
+    const odo    = parseFloat(document.getElementById('fuelOdo').value);
+
+    if (!date)                   { errorEl.textContent = '⚠ נא להזין תאריך'; return { valid: false }; }
+    if (!liters || liters <= 0)  { errorEl.textContent = '⚠ נא להזין כמות דלק תקינה'; return { valid: false }; }
+    if (isNaN(cost) || cost < 0) { errorEl.textContent = '⚠ נא להזין סכום תשלום תקין'; return { valid: false }; }
+    if (!odo || odo <= 0)        { errorEl.textContent = '⚠ נא להזין קילומטראז׳ תקין'; return { valid: false }; }
+
+    return { date, liters, cost, odo, valid: true };
   }
 
   function clearForm() {
@@ -618,10 +1095,14 @@
     if (kmDriven <= 0) return null;
     return {
       kmDriven,
-      l100:   (current.liters / kmDriven) * 100,   // ליטר ל-100 ק"מ
-      kmPerL: kmDriven / current.liters             // ק"מ לליטר
+      l100:   (current.liters / kmDriven) * 100,
+      kmPerL: kmDriven / current.liters
     };
   }
+
+  /* ══════════════════════════════════════
+   * RENDER
+   * ══════════════════════════════════════ */
 
   function renderAll() {
     renderList();
@@ -645,9 +1126,12 @@
       const cons    = calcConsumption(entry, prev);
       const rowNum  = origIdx + 1;
       const dateDisplay = entry.date ? entry.date.split('-').reverse().join('/') : '—';
+      const isBeingEdited = entry.id === editingId;
 
       const div = document.createElement('div');
       div.className = 'fueling-item';
+      if (isBeingEdited) div.style.opacity = '0.5';
+
       div.innerHTML = `
         <div class="fi-top">
           <span class="fi-date">📅 ${dateDisplay}</span>
@@ -667,12 +1151,15 @@
             <div class="fi-metric-value">₪${entry.cost.toFixed(2)}</div>
           </div>
         </div>
-        <div class="fi-cons">
+        <div class="fi-bottom">
           ${cons
-            ? `<div class="cons-badge">⚡ ${cons.l100.toFixed(1)} ל׳/100 ק"מ &nbsp;·&nbsp; ${cons.kmPerL.toFixed(1)} ק"מ/ל׳ &nbsp;·&nbsp; ${cons.kmDriven.toLocaleString('he-IL')} ק"מ</div>`
+            ? `<div class="cons-badge">⚡ ${cons.l100.toFixed(1)} ל׳/100 ק"מ · ${cons.kmPerL.toFixed(1)} ק"מ/ל׳ · ${cons.kmDriven.toLocaleString('he-IL')} ק"מ</div>`
             : `<div class="cons-badge first">תדלוק ראשון — אין נתון קודם</div>`
           }
-          <button class="btn-del" onclick="deleteFueling(${entry.id})">🗑</button>
+          <div class="fi-actions">
+            <button class="btn-edit" onclick="startEdit(${entry.id})" ${isBeingEdited ? 'disabled' : ''}>✏️ ערוך</button>
+            <button class="btn-del"  onclick="deleteFueling(${entry.id})" ${isBeingEdited ? 'disabled' : ''}>🗑</button>
+          </div>
         </div>`;
       body.appendChild(div);
     });
@@ -686,7 +1173,8 @@
     document.getElementById('statCount').textContent     = n;
     document.getElementById('statTotalL').textContent    = n > 0 ? totalLiters.toFixed(1) : '—';
     document.getElementById('statTotalCost').textContent = n > 0 ? totalCost.toFixed(0) : '—';
-    document.getElementById('statAvgCostL').textContent  = n > 0 ? (totalCost / totalLiters).toFixed(2) : '—';
+    document.getElementById('statAvgCostL').textContent  = (n > 0 && totalLiters > 0)
+      ? (totalCost / totalLiters).toFixed(2) : '—';
 
     if (n < 2) {
       document.getElementById('statAvgL100').textContent = '—';
@@ -697,13 +1185,11 @@
     const totalKm = fuelings[n-1].odometer - fuelings[0].odometer;
     if (totalKm <= 0) return;
 
-    // ממוצע צריכה: ליטרים שנצרכו (תדלוקים 2 עד n) חלקי ק"מ כולל
+    // ממוצע צריכה: ליטרים שנצרכו (תדלוק 2 ואילך) חלקי ק"מ כולל
     const litersConsumed = fuelings.slice(1).reduce((s, f) => s + f.liters, 0);
     document.getElementById('statAvgL100').textContent = ((litersConsumed / totalKm) * 100).toFixed(2);
     document.getElementById('statAvgKmL').textContent  = (totalKm / litersConsumed).toFixed(2);
   }
-
-  init();
 </script>
 </body>
 </html>
