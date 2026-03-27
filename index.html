@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>מד דלק</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:         #f0f4f8;
+      --white:      #ffffff;
+      --blue:       #2563eb;
+      --blue-light: #eff6ff;
+      --blue-mid:   #bfdbfe;
+      --green:      #10b981;
+      --green-light:#ecfdf5;
+      --amber:      #f59e0b;
+      --amber-light:#fffbeb;
+      --red:        #ef4444;
+      --red-light:  #fef2f2;
+      --text:       #1e293b;
+      --text-mid:   #475569;
+      --text-muted: #94a3b8;
+      --border:     #e2e8f0;
+      --shadow:     0 4px 16px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+      --radius:     16px;
+      --radius-sm:  10px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Heebo', sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── header ── */
+    .header {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 60%, #1e40af 100%);
+      color: white;
+      padding: 32px 20px 80px;
+      position: relative;
+      overflow: hidden;
+    }
+    .header::before {
+      content: '';
+      position: absolute;
+      width: 280px; height: 280px;
+      background: rgba(255,255,255,0.07);
+      border-radius: 50%;
+      top: -80px; left: -80px;
+    }
+    .header::after {
+      content: '';
+      position: absolute;
+      width: 180px; height: 180px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 50%;
+      bottom: -40px; right: 30px;
+    }
+    .header-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .header-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      opacity: 0.7;
+      margin-bottom: 8px;
+    }
+    .header h1 {
+      font-size: clamp(22px, 5vw, 30px);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+    .header h1 .car-name {
+      display: block;
+      font-size: clamp(15px, 3.5vw, 18px);
+      font-weight: 500;
+      opacity: 0.85;
+      margin-top: 6px;
+    }
+
+    /* ── content ── */
+    .content {
+      max-width: 520px;
+      margin: -48px auto 0;
+      padding: 0 16px 80px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ── card ── */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 18px 20px 0;
+    }
+    .card-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .icon-blue  { background: var(--blue-light); }
+    .icon-green { background: var(--green-light); }
+    .icon-amber { background: var(--amber-light); }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .card-body { padding: 16px 20px 20px; }
+
+    /* ── stats scroll ── */
+    .stats-scroll {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 0 20px 20px;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .stats-scroll::-webkit-scrollbar { display: none; }
+    .stat-chip {
+      flex: 0 0 auto;
+      scroll-snap-align: start;
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      min-width: 115px;
+      border: 1px solid var(--border);
+    }
+    .stat-chip-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+    .stat-chip-value {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--blue);
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+    .stat-chip-unit { font-size: 11px; color: var(--text-muted); }
+
+    /* ── name edit ── */
+    .name-edit-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    .name-edit-row .field { flex: 1; }
+
+    /* ── form fields ── */
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-mid);
+      margin-bottom: 6px;
+      letter-spacing: 0.3px;
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="date"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'Heebo', sans-serif;
+      font-size: 16px;
+      font-weight: 500;
+      padding: 12px 14px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      -webkit-appearance: none;
+    }
+    input:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+      background: var(--white);
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      opacity: 0.4; cursor: pointer;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* ── buttons ── */
+    .btn {
+      font-family: 'Heebo', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 13px 20px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--blue);
+      color: white;
+      width: 100%;
+      font-size: 16px;
+      padding: 15px;
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(37,99,235,0.35);
+      margin-top: 6px;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+
+    .btn-sm {
+      background: var(--blue);
+      color: white;
+      padding: 11px 18px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .btn-sm:hover { background: #1d4ed8; }
+
+    .btn-del {
+      background: var(--red-light);
+      color: var(--red);
+      border: none;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 8px;
+      font-family: 'Heebo', sans-serif;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .btn-del:active { transform: scale(0.96); }
+
+    /* ── messages ── */
+    .msg { font-size: 13px; margin-top: 10px; min-height: 18px; font-weight: 500; }
+    .msg-error   { color: var(--red); }
+    .msg-success { color: var(--green); }
+
+    /* ── fueling items ── */
+    .fueling-item {
+      border-bottom: 1px solid var(--border);
+      padding: 14px 0;
+      animation: fadeSlide 0.25s ease;
+    }
+    .fueling-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .fueling-item:first-child { padding-top: 0; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .fi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .fi-date {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .fi-num {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--bg);
+      border-radius: 6px;
+      padding: 2px 8px;
+    }
+    .fi-metrics {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .fi-metric {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 7px 10px;
+      flex: 1;
+    }
+    .fi-metric-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.3px;
+      margin-bottom: 2px;
+    }
+    .fi-metric-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .fi-cons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .cons-badge {
+      background: var(--blue-light);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      padding: 6px 12px;
+      flex: 1;
+      text-align: center;
+      line-height: 1.4;
+    }
+    .cons-badge.first {
+      background: var(--bg);
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 11px;
+    }
+
+    /* ── empty state ── */
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+    }
+    .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; line-height: 1.6; }
+
+    /* ── danger zone ── */
+    .danger-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+    }
+    .danger-label { font-size: 13px; color: var(--text-muted); }
+    .btn-danger-outline {
+      background: transparent;
+      color: var(--red);
+      border: 1.5px solid rgba(239,68,68,0.3);
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 8px;
+      font-family: 'Heebo', sans-serif;
+      cursor: pointer;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-danger-outline:hover { background: var(--red-light); border-color: var(--red); }
+    .btn-danger-outline:active { transform: scale(0.97); }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-inner">
+    <div class="header-label">⛽ מד דלק</div>
+    <h1>
+      מעקב צריכת דלק
+      <span class="car-name" id="carNameDisplay">הרכב שלי</span>
+    </h1>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- סיכום -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon icon-blue">📊</div>
+      <div class="card-title">סיכום — <span id="summaryCarName">הרכב שלי</span></div>
+    </div>
+    <div class="stats-scroll">
+      <div class="stat-chip">
+        <div class="stat-chip-label">ל׳ / 100 ק"מ</div>
+        <div class="stat-chip-value" id="statAvgL100">—</div>
+        <div class="stat-chip-unit">ממוצע צריכה</div>
+      </div>
+      <div class="stat-chip">
+        <div class="stat-chip-label">ק"מ / ליטר</div>
+        <div class="stat-chip-value" id="statAvgKmL">—</div>
+        <div class="stat-chip-unit">ממוצע צריכה</div>
+      </div>
+      <div class="stat-chip">
+        <div class="stat-chip-label">סה"כ ליטרים</div>
+        <div class="stat-chip-value" id="statTotalL">—</div>
+        <div class="stat-chip-unit">ליטר</div>
+      </div>
+      <div class="stat-chip">
+        <div class="stat-chip-label">סה"כ עלות</div>
+        <div class="stat-chip-value" id="statTotalCost">—</div>
+        <div class="stat-chip-unit">₪</div>
+      </div>
+      <div class="stat-chip">
+        <div class="stat-chip-label">מחיר לליטר</div>
+        <div class="stat-chip-value" id="statAvgCostL">—</div>
+        <div class="stat-chip-unit">ממוצע ₪</div>
+      </div>
+      <div class="stat-chip">
+        <div class="stat-chip-label">תדלוקים</div>
+        <div class="stat-chip-value" id="statCount">0</div>
+        <div class="stat-chip-unit">בסה"כ</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- תדלוק חדש -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon icon-green">➕</div>
+      <div class="card-title">תדלוק חדש</div>
+    </div>
+    <div class="card-body">
+      <div class="field">
+        <label for="fuelDate">תאריך</label>
+        <input type="date" id="fuelDate" />
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="fuelOdo">מד מרחק (ק"מ)</label>
+          <input type="number" id="fuelOdo" placeholder="45230" inputmode="numeric" />
+        </div>
+        <div class="field">
+          <label for="fuelLiters">ליטרים</label>
+          <input type="number" id="fuelLiters" placeholder="40.00" inputmode="decimal" step="0.01" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="fuelCost">סכום תשלום (₪)</label>
+        <input type="number" id="fuelCost" placeholder="250.00" inputmode="decimal" step="0.01" />
+      </div>
+      <button class="btn btn-primary" onclick="addFueling()">⛽&nbsp; שמור תדלוק</button>
+      <div class="msg msg-error" id="formError"></div>
+    </div>
+  </div>
+
+  <!-- שם הרכב -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon icon-amber">🚗</div>
+      <div class="card-title">שם הרכב</div>
+    </div>
+    <div class="card-body">
+      <div class="name-edit-row">
+        <div class="field">
+          <label for="carNameInput">שם הרכב</label>
+          <input type="text" id="carNameInput" placeholder="יונדאי i20, הטנק…" />
+        </div>
+        <button class="btn btn-sm" onclick="saveCarName()">שמור</button>
+      </div>
+      <div class="msg msg-success" id="nameSuccessMsg"></div>
+    </div>
+  </div>
+
+  <!-- היסטוריה -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon icon-blue">📋</div>
+      <div class="card-title">היסטוריית תדלוקים</div>
+    </div>
+    <div class="card-body" id="fuelListBody">
+      <div class="empty-state">
+        <div class="empty-icon">🛣️</div>
+        <p>עדיין לא נוספו תדלוקים.<br/>הוסף את הראשון למעלה!</p>
+      </div>
+    </div>
+    <div id="dangerZone" style="display:none">
+      <div class="danger-row">
+        <span class="danger-label">מחיקת כל הנתונים</span>
+        <button class="btn-danger-outline" onclick="confirmClearAll()">🗑 מחק הכל</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<script>
+  const KEY_CAR  = 'carName';
+  const KEY_DATA = 'fuelingData';
+  let carName  = '';
+  let fuelings = [];
+
+  function init() {
+    carName = localStorage.getItem(KEY_CAR) || 'הרכב שלי';
+    const saved = localStorage.getItem(KEY_CAR);
+    if (saved) document.getElementById('carNameInput').value = saved;
+    updateCarNameUI();
+
+    try {
+      const raw = localStorage.getItem(KEY_DATA);
+      fuelings = raw ? JSON.parse(raw) : [];
+    } catch(e) { fuelings = []; }
+
+    const today = new Date();
+    document.getElementById('fuelDate').value =
+      `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+
+    renderAll();
+  }
+
+  function updateCarNameUI() {
+    const name = carName || 'הרכב שלי';
+    document.getElementById('carNameDisplay').textContent = name;
+    document.getElementById('summaryCarName').textContent = name;
+  }
+
+  function saveCarName() {
+    const val = document.getElementById('carNameInput').value.trim();
+    carName = val || 'הרכב שלי';
+    localStorage.setItem(KEY_CAR, carName);
+    updateCarNameUI();
+    const msg = document.getElementById('nameSuccessMsg');
+    msg.textContent = `✓ נשמר: "${carName}"`;
+    setTimeout(() => { msg.textContent = ''; }, 3000);
+  }
+
+  function saveFuelings() {
+    localStorage.setItem(KEY_DATA, JSON.stringify(fuelings));
+  }
+
+  function addFueling() {
+    const errorEl = document.getElementById('formError');
+    errorEl.textContent = '';
+
+    const date   = document.getElementById('fuelDate').value;
+    const liters = parseFloat(document.getElementById('fuelLiters').value);
+    const cost   = parseFloat(document.getElementById('fuelCost').value);
+    const odo    = parseFloat(document.getElementById('fuelOdo').value);
+
+    if (!date)                    { errorEl.textContent = '⚠ נא להזין תאריך'; return; }
+    if (!liters || liters <= 0)   { errorEl.textContent = '⚠ נא להזין כמות דלק תקינה'; return; }
+    if (isNaN(cost) || cost < 0)  { errorEl.textContent = '⚠ נא להזין סכום תשלום תקין'; return; }
+    if (!odo || odo <= 0)         { errorEl.textContent = '⚠ נא להזין קילומטראז׳ תקין'; return; }
+
+    if (fuelings.length > 0) {
+      const lastOdo = fuelings[fuelings.length - 1].odometer;
+      if (odo <= lastOdo) {
+        errorEl.textContent = `⚠ הקילומטראז׳ חייב להיות מעל ${lastOdo.toLocaleString('he-IL')} ק"מ`;
+        return;
+      }
+    }
+
+    fuelings.push({ id: Date.now(), date, liters, cost, odometer: odo });
+    fuelings.sort((a, b) => a.odometer - b.odometer);
+    saveFuelings();
+    clearForm();
+    renderAll();
+    document.querySelector('.card:last-of-type').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function deleteFueling(id) {
+    if (!confirm('למחוק את התדלוק הזה?')) return;
+    fuelings = fuelings.filter(f => f.id !== id);
+    saveFuelings();
+    renderAll();
+  }
+
+  function confirmClearAll() {
+    if (confirm('⚠ למחוק את כל נתוני התדלוקים? לא ניתן לשחזר.')) {
+      fuelings = [];
+      saveFuelings();
+      renderAll();
+    }
+  }
+
+  function clearForm() {
+    ['fuelLiters','fuelCost','fuelOdo'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('formError').textContent = '';
+  }
+
+  /* חישוב צריכת דלק בין שני תדלוקים עוקבים */
+  function calcConsumption(current, previous) {
+    if (!previous) return null;
+    const kmDriven = current.odometer - previous.odometer;
+    if (kmDriven <= 0) return null;
+    return {
+      kmDriven,
+      l100:   (current.liters / kmDriven) * 100,   // ליטר ל-100 ק"מ
+      kmPerL: kmDriven / current.liters             // ק"מ לליטר
+    };
+  }
+
+  function renderAll() {
+    renderList();
+    renderSummary();
+    document.getElementById('dangerZone').style.display = fuelings.length > 0 ? 'block' : 'none';
+  }
+
+  function renderList() {
+    const body = document.getElementById('fuelListBody');
+    body.innerHTML = '';
+
+    if (fuelings.length === 0) {
+      body.innerHTML = `<div class="empty-state"><div class="empty-icon">🛣️</div><p>עדיין לא נוספו תדלוקים.<br/>הוסף את הראשון למעלה!</p></div>`;
+      return;
+    }
+
+    // הצגה בסדר הפוך — החדש ביותר בראש
+    [...fuelings].reverse().forEach(entry => {
+      const origIdx = fuelings.indexOf(entry);
+      const prev    = origIdx > 0 ? fuelings[origIdx - 1] : null;
+      const cons    = calcConsumption(entry, prev);
+      const rowNum  = origIdx + 1;
+      const dateDisplay = entry.date ? entry.date.split('-').reverse().join('/') : '—';
+
+      const div = document.createElement('div');
+      div.className = 'fueling-item';
+      div.innerHTML = `
+        <div class="fi-top">
+          <span class="fi-date">📅 ${dateDisplay}</span>
+          <span class="fi-num">תדלוק #${rowNum}</span>
+        </div>
+        <div class="fi-metrics">
+          <div class="fi-metric">
+            <div class="fi-metric-label">מד מרחק</div>
+            <div class="fi-metric-value">${entry.odometer.toLocaleString('he-IL')}</div>
+          </div>
+          <div class="fi-metric">
+            <div class="fi-metric-label">ליטרים</div>
+            <div class="fi-metric-value">${entry.liters.toFixed(2)}</div>
+          </div>
+          <div class="fi-metric">
+            <div class="fi-metric-label">תשלום</div>
+            <div class="fi-metric-value">₪${entry.cost.toFixed(2)}</div>
+          </div>
+        </div>
+        <div class="fi-cons">
+          ${cons
+            ? `<div class="cons-badge">⚡ ${cons.l100.toFixed(1)} ל׳/100 ק"מ &nbsp;·&nbsp; ${cons.kmPerL.toFixed(1)} ק"מ/ל׳ &nbsp;·&nbsp; ${cons.kmDriven.toLocaleString('he-IL')} ק"מ</div>`
+            : `<div class="cons-badge first">תדלוק ראשון — אין נתון קודם</div>`
+          }
+          <button class="btn-del" onclick="deleteFueling(${entry.id})">🗑</button>
+        </div>`;
+      body.appendChild(div);
+    });
+  }
+
+  function renderSummary() {
+    const n = fuelings.length;
+    const totalLiters = fuelings.reduce((s, f) => s + f.liters, 0);
+    const totalCost   = fuelings.reduce((s, f) => s + f.cost,   0);
+
+    document.getElementById('statCount').textContent     = n;
+    document.getElementById('statTotalL').textContent    = n > 0 ? totalLiters.toFixed(1) : '—';
+    document.getElementById('statTotalCost').textContent = n > 0 ? totalCost.toFixed(0) : '—';
+    document.getElementById('statAvgCostL').textContent  = n > 0 ? (totalCost / totalLiters).toFixed(2) : '—';
+
+    if (n < 2) {
+      document.getElementById('statAvgL100').textContent = '—';
+      document.getElementById('statAvgKmL').textContent  = '—';
+      return;
+    }
+
+    const totalKm = fuelings[n-1].odometer - fuelings[0].odometer;
+    if (totalKm <= 0) return;
+
+    // ממוצע צריכה: ליטרים שנצרכו (תדלוקים 2 עד n) חלקי ק"מ כולל
+    const litersConsumed = fuelings.slice(1).reduce((s, f) => s + f.liters, 0);
+    document.getElementById('statAvgL100').textContent = ((litersConsumed / totalKm) * 100).toFixed(2);
+    document.getElementById('statAvgKmL').textContent  = (totalKm / litersConsumed).toFixed(2);
+  }
+
+  init();
+</script>
+</body>
+</html>
